@@ -70,7 +70,7 @@ public class BladeRenderLayer extends ModelRenderLayer<PartiumSwordItem>{
                 renderModel(poseStack, animatable, blade_joint, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
             }
         }
-        setBones(new ArrayList<>());
+        this.bones.clear();
         super.renderForBone(poseStack, animatable, bone, renderType, bufferSource, buffer, partialTick, packedLight, packedOverlay);
     }
 
@@ -152,7 +152,7 @@ public class BladeRenderLayer extends ModelRenderLayer<PartiumSwordItem>{
         this.bones.add(bone);
     }
     public void pushBonesChecked(List<GeoBone> bones){
-        if (!new HashSet<>(this.bones).containsAll(bones)) pushBones(bones);
+        if (!this.bones.containsAll(bones)) pushBones(bones);
     }
     public void pushBonesChecked(GeoBone bone){
         if (!this.bones.contains(bone)) pushBones(bone);

@@ -50,7 +50,7 @@ public class ModelRenderLayer<T extends GeoAnimatable> extends GeoRenderLayer<T>
     }
 
     public void renderModel(PoseStack poseStack, T animatable, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay){
-        if (retryWholeDraw && resource != Util.EMPTY_RESOURCE_LOCATION && !Objects.equals(resource, ResourceLocation.fromNamespaceAndPath("minecraft", ""))) {
+        if (retryWholeDraw && resource != null && resource != Util.EMPTY_RESOURCE_LOCATION && !Objects.equals(resource, ResourceLocation.fromNamespaceAndPath("minecraft", ""))) {
             if (bone.getName().equals("joint_"+joint_name)) {
 
                 if (!Partium.known_models.containsKey(resource)) {

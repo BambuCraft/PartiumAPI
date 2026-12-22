@@ -37,10 +37,8 @@ public class SwordRenderer extends GeoItemRenderer<PartiumSwordItem> {
     public static final String ANCHOR_ROOT = "bb_main";
 
     private BakedGeoModel gripModel = null;
-    private boolean gripChange = true;
 
     private boolean isGUIRendered = false;
-    private boolean isFixed = false;
 
     public SwordRenderer() {
         super(new DefaultedItemGeoModel<>(Partium.path("base")));
@@ -59,101 +57,106 @@ public class SwordRenderer extends GeoItemRenderer<PartiumSwordItem> {
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
 
         RenderType renderType = getRenderType(animatable, getTextureLocation(animatable), bufferSource, partialTick);
-        if (!isFixed) {
-            PartsComponents parts = stack.getComponents().get(PartiumDataComponents.SWORD_PARTS);
+        // Render state is re-fetched from the data components every frame on purpose,
+        // so the layers always see fresh state.
+        PartsComponents parts = stack.getComponents().get(PartiumDataComponents.SWORD_PARTS);
 
-            if (renderType == null) {
-                Partium.LOG.warn("renderType == null");
-                return;
-            }
-            if (parts == null) {
-                Partium.LOG.warn("parts == null");
-                return;
-            }
-            Map<String, BladePart> bladesData = BladePart.into(parts.blades());
+        if (renderType == null) {
+            Partium.LOG.warn("renderType == null");
+            return;
+        }
+        if (parts == null) {
+            Partium.LOG.warn("parts == null");
+            return;
+        }
+        Map<String, BladePart> bladesData = BladePart.into(parts.blades());
 
-            ModelPart emitterData = parts.emitter();
-            ModelPart guardData = parts.guard();
-            ModelPart gripData = parts.grip();
-            ModelPart pommelData = parts.pommel();
+        ModelPart emitterData = parts.emitter();
+        ModelPart guardData = parts.guard();
+        ModelPart gripData = parts.grip();
+        ModelPart pommelData = parts.pommel();
 
-            DynamicItemModel<PartiumSwordItem> localGripModel = new DynamicItemModel<>(gripData.model());
-            if ( CheckedResourceLocation.exists(localGripModel.getModelResource(animatable)) ) {
-                this.gripModel = localGripModel.getBakedModel(localGripModel.getModelResource(animatable));
-                BakedGeoModel rootModel = model.getBakedModel(this.model.getModelResource((PartiumSwordItem) stack.getItem()));
-                this.gripChange = false;
-                this.gripModel.getBone(ANCHOR_ROOT).ifPresent(gripBone -> {
-                    Optional<GeoBone> rootBone = rootModel.getBone("root");
-                    if (rootBone.isEmpty()) {
-                        Partium.LOG.warn("No root bone found in {}", this.animatable);
-                        return;
-                    }
+        DynamicItemModel<PartiumSwordItem> localGripModel = new DynamicItemModel<>(gripData.model());
+        ResourceLocation gripModelResource = localGripModel.getModelResource(animatable);
+        boolean gripModelExists = CheckedResourceLocation.exists(gripModelResource);
+        if ( gripModelExists ) {
+            this.gripModel = localGripModel.getBakedModel(gripModelResource);
+            BakedGeoModel rootModel = model.getBakedModel(this.model.getModelResource((PartiumSwordItem) stack.getItem()));
+            this.gripModel.getBone(ANCHOR_ROOT).ifPresent(gripBone -> {
+                Optional<GeoBone> rootBone = rootModel.getBone("root");
+                if (rootBone.isEmpty()) {
+                    Partium.LOG.warn("No root bone found in {}", this.animatable);
+                    return;
+                }
 
-                    gripBone.updatePosition(
-                            rootBone.get().getPosX()-8,
-                            rootBone.get().getPosY()+8,
-                            rootBone.get().getPosZ()+8.5f
-                    );
-                    gripBone.markPositionAsChanged();
+                gripBone.updatePosition(
+                        rootBone.get().getPosX()-8,
+                        rootBone.get().getPosY()+8,
+                        rootBone.get().getPosZ()+8.5f
+                );
+                gripBone.markPositionAsChanged();
+            });
+
+            this.gripModel.getBone("joint_emitter").ifPresent(emitterJoint -> {
+                rootModel.getBone("joint_emitter").ifPresent(joint -> {
+                    joint.setPivotX(emitterJoint.getPivotX() + .13f);
+                    joint.setPivotY(emitterJoint.getPivotY() - .13f);
+                    joint.setPivotZ(emitterJoint.getPivotZ() + .5f);
+
+                    joint.setRotX(emitterJoint.getRotX());
+                    joint.setRotY(emitterJoint.getRotY());
+                    joint.setRotZ(emitterJoint.getRotZ());
                 });
+            });
 
-                this.gripModel.getBone("joint_emitter").ifPresent(emitterJoint -> {
-                    rootModel.getBone("joint_emitter").get().setPivotX(emitterJoint.getPivotX() + .13f);
-                    rootModel.getBone("joint_emitter").get().setPivotY(emitterJoint.getPivotY() - .13f);
-                    rootModel.getBone("joint_emitter").get().setPivotZ(emitterJoint.getPivotZ() + .5f);
+            this.gripModel.getBone("joint_guard").ifPresent(guardJoint -> {
+                rootModel.getBone("joint_guard").ifPresent(joint -> {
+                    joint.setPivotX(guardJoint.getPivotX() + .13f);
+                    joint.setPivotY(guardJoint.getPivotY() - .13f);
+                    joint.setPivotZ(guardJoint.getPivotZ() + .5f);
 
-                    rootModel.getBone("joint_emitter").get().setRotX(emitterJoint.getRotX());
-                    rootModel.getBone("joint_emitter").get().setRotY(emitterJoint.getRotY());
-                    rootModel.getBone("joint_emitter").get().setRotZ(emitterJoint.getRotZ());
-
+                    joint.setRotX(guardJoint.getRotX());
+                    joint.setRotY(guardJoint.getRotY());
+                    joint.setRotZ(guardJoint.getRotZ());
                 });
+            });
 
-                this.gripModel.getBone("joint_guard").ifPresent(guardJoint -> {
-                    rootModel.getBone("joint_guard").get().setPivotX(guardJoint.getPivotX() + .13f);
-                    rootModel.getBone("joint_guard").get().setPivotY(guardJoint.getPivotY() - .13f);
-                    rootModel.getBone("joint_guard").get().setPivotZ(guardJoint.getPivotZ() + .5f);
+            this.gripModel.getBone("joint_pommel").ifPresent(pommelJoint -> {
+                rootModel.getBone("joint_pommel").ifPresent(joint -> {
+                    joint.setPivotX(pommelJoint.getPivotX() + .13f);
+                    joint.setPivotY(pommelJoint.getPivotY() - .13f);
+                    joint.setPivotZ(pommelJoint.getPivotZ() + .5f);
 
-                    rootModel.getBone("joint_guard").get().setRotX(guardJoint.getRotX());
-                    rootModel.getBone("joint_guard").get().setRotY(guardJoint.getRotY());
-                    rootModel.getBone("joint_guard").get().setRotZ(guardJoint.getRotZ());
+                    joint.setRotX(pommelJoint.getRotX());
+                    joint.setRotY(pommelJoint.getRotY());
+                    joint.setRotZ(pommelJoint.getRotZ());
                 });
+            });
+        }
 
-                this.gripModel.getBone("joint_pommel").ifPresent((pommelJoint) -> {
-                    rootModel.getBone("joint_pommel").get().setPivotX(pommelJoint.getPivotX() + .13f);
-                    rootModel.getBone("joint_pommel").get().setPivotY(pommelJoint.getPivotY() - .13f);
-                    rootModel.getBone("joint_pommel").get().setPivotZ(pommelJoint.getPivotZ() + .5f);
+        //TODO: convert to simple class
+        if (this.bladeRenderLayer.getBlades() != bladesData) {
+            this.bladeRenderLayer.setBlades(bladesData);
+        }
+        if (shouldRender(emitterData.model(), this.emitterRenderLayer.getResource())) {
+            this.emitterRenderLayer.setResource(emitterData.model());
+            this.emitterRenderLayer.setScale(emitterData.scale());
+            this.emitterRenderLayer.setRetry(true);
+        }
+        if (shouldRender(guardData.model(), this.guardRenderLayer.getResource())) {
+            this.guardRenderLayer.setResource(guardData.model());
+            this.guardRenderLayer.setScale(guardData.scale());
+            this.guardRenderLayer.setRetry(true);
+        }
+        if (shouldRender(pommelData.model(), this.pommelRenderLayer.getResource())) {
+            this.pommelRenderLayer.setResource(pommelData.model());
+            this.pommelRenderLayer.setScale(pommelData.scale());
+            this.pommelRenderLayer.setRetry(true);
+        }
 
-                    rootModel.getBone("joint_pommel").get().setRotX(pommelJoint.getRotX());
-                    rootModel.getBone("joint_pommel").get().setRotY(pommelJoint.getRotY());
-                    rootModel.getBone("joint_pommel").get().setRotZ(pommelJoint.getRotZ());
-
-                });
-            }
-
-            //TODO: convert to simple class
-            if (this.bladeRenderLayer.getBlades() != bladesData) {
-                this.bladeRenderLayer.setBlades(bladesData);
-            }
-            if (shouldRender(emitterData.model(), this.emitterRenderLayer.getResource())) {
-                this.emitterRenderLayer.setResource(emitterData.model());
-                this.emitterRenderLayer.setScale(emitterData.scale());
-                this.emitterRenderLayer.setRetry(true);
-            }
-            if (shouldRender(guardData.model(), this.guardRenderLayer.getResource())) {
-                this.guardRenderLayer.setResource(guardData.model());
-                this.guardRenderLayer.setScale(guardData.scale());
-                this.guardRenderLayer.setRetry(true);
-            }
-            if (shouldRender(pommelData.model(), this.pommelRenderLayer.getResource())) {
-                this.pommelRenderLayer.setResource(pommelData.model());
-                this.pommelRenderLayer.setScale(pommelData.scale());
-                this.pommelRenderLayer.setRetry(true);
-            }
-
-            if ( CheckedResourceLocation.exists(localGripModel.getModelResource(animatable))){
-                if (CheckedResourceLocation.exists(localGripModel.getTextureResource(animatable))) renderType = RenderType.entityTranslucent(localGripModel.getTextureResource(animatable));
-                this.reRender(this.gripModel, poseStack, bufferSource, animatable, renderType, bufferSource.getBuffer(renderType), partialTick, packedLight, packedOverlay, this.getRenderColor(animatable, partialTick, packedLight).argbInt());
-            }
+        if ( gripModelExists ){
+            if (CheckedResourceLocation.exists(localGripModel.getTextureResource(animatable))) renderType = RenderType.entityTranslucent(localGripModel.getTextureResource(animatable));
+            this.reRender(this.gripModel, poseStack, bufferSource, animatable, renderType, bufferSource.getBuffer(renderType), partialTick, packedLight, packedOverlay, this.getRenderColor(animatable, partialTick, packedLight).argbInt());
         }
 
         this.bladeRenderLayer.setShouldRender(renderPerspective != ItemDisplayContext.GUI);
@@ -172,7 +175,6 @@ public class SwordRenderer extends GeoItemRenderer<PartiumSwordItem> {
             //bufferSource.getBuffer(renderType).addVertex(matrix, 1,1,0).setLight(0xF000F0).setColor(this.bladeRenderLayer.getPrimaryInnerColor()).setOverlay(packedOverlay).setNormal(1,1,1).setUv(0,0);
         }*/
         super.renderByItem(stack, transformType, poseStack, bufferSource, packedLight, packedOverlay);
-        this.isFixed = transformType == ItemDisplayContext.FIXED;
     }
 
     private boolean shouldRender(ResourceLocation input, ResourceLocation compare){

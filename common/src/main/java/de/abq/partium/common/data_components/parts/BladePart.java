@@ -23,6 +23,7 @@ public record BladePart(
 
     public static Map<String, BladePart> into( Map<String, Either<BladesPartComponent.Blade, BladesPartComponent.PlasmaBlade>> component ){
         HashMap<String, BladePart> ret = new HashMap<>();
+        if (component == null) return ret;
         component.forEach((key, value) -> {
             var left = value.left();
             var right = value.right();
