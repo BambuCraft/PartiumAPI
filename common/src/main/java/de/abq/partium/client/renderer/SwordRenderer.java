@@ -1,5 +1,6 @@
 package de.abq.partium.client.renderer;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.abq.partium.Partium;
 import de.abq.partium.client.model.DynamicItemModel;
@@ -27,6 +28,23 @@ import java.util.Map;
 import java.util.Optional;
 
 public class SwordRenderer extends GeoItemRenderer<PartiumSwordItem> {
+    static class RenderCache{
+        public static ResourceLocation renderTexLocation;
+        public static RenderType renderType;
+
+
+        public static PartsComponents partsComponents;
+        public static Map<String, BladePart> bladesData;
+
+        public static DynamicItemModel<PartiumSwordItem> dynGripModel;
+        public static ResourceLocation gripModelResource;
+
+        public static ModelPart emitterData;
+        public static ModelPart guardData;
+        public static ModelPart gripData;
+        public static ModelPart pommelData;
+
+    }
     public static boolean isReloading = false;
 
     private final BladeRenderLayer bladeRenderLayer = new BladeRenderLayer(this);
@@ -50,38 +68,62 @@ public class SwordRenderer extends GeoItemRenderer<PartiumSwordItem> {
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext transformType, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        if (isReloading) return;
+        if (isReloading) {
+            super.renderByItem(stack, transformType, poseStack, bufferSource, packedLight, packedOverlay);
+
+
+            RenderCache.partsComponents = null;
+            RenderCache.renderTexLocation = null;
+
+            RenderCache.dynGripModel = null;
+            RenderCache.bladesData = null;
+            RenderCache.gripModelResource = null;
+            RenderCache.renderType = null;
+
+            return;
+        }
         this.animatable = (PartiumSwordItem) stack.getItem();
         this.currentItemStack = stack;
         this.renderPerspective = transformType;
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
 
-        RenderType renderType = getRenderType(animatable, getTextureLocation(animatable), bufferSource, partialTick);
-        // Render state is re-fetched from the data components every frame on purpose,
-        // so the layers always see fresh state.
-        PartsComponents parts = stack.getComponents().get(PartiumDataComponents.SWORD_PARTS);
-
-        if (renderType == null) {
+        if (RenderCache.renderTexLocation != getTextureLocation(animatable)) {
+            RenderCache.renderTexLocation = getTextureLocation(animatable);
+            RenderCache.renderType = getRenderType(animatable, getTextureLocation(animatable), bufferSource, partialTick);
+        }
+        if (RenderCache.renderType == null) {
             Partium.LOG.warn("renderType == null");
             return;
         }
-        if (parts == null) {
-            Partium.LOG.warn("parts == null");
-            return;
+
+        PartsComponents parts = stack.getComponents().get(PartiumDataComponents.SWORD_PARTS);
+        if (RenderCache.partsComponents != parts) {
+            RenderCache.partsComponents = parts;
+
+            if (parts == null) {
+                Partium.LOG.warn("parts == null");
+                return;
+            }
+
+            RenderCache.bladesData = BladePart.into(RenderCache.partsComponents.blades());
+
+            RenderCache.emitterData = RenderCache.partsComponents.emitter();
+            RenderCache.guardData = RenderCache.partsComponents.guard();
+            RenderCache.gripData = RenderCache.partsComponents.grip();
+            RenderCache.pommelData = RenderCache.partsComponents.pommel();
         }
-        Map<String, BladePart> bladesData = BladePart.into(parts.blades());
 
-        ModelPart emitterData = parts.emitter();
-        ModelPart guardData = parts.guard();
-        ModelPart gripData = parts.grip();
-        ModelPart pommelData = parts.pommel();
-
-        DynamicItemModel<PartiumSwordItem> localGripModel = new DynamicItemModel<>(gripData.model());
-        ResourceLocation gripModelResource = localGripModel.getModelResource(animatable);
+        if (RenderCache.dynGripModel == null) {
+            RenderCache.dynGripModel = new DynamicItemModel<>(RenderCache.gripData.model());
+            RenderCache.gripModelResource = RenderCache.dynGripModel.getModelResource(animatable);
+        } else {
+            RenderCache.dynGripModel.setResourceLocation(RenderCache.gripData.model());
+        }
+        var gripModelResource = RenderCache.gripModelResource;
         boolean gripModelExists = CheckedResourceLocation.exists(gripModelResource);
         if ( gripModelExists ) {
-            this.gripModel = localGripModel.getBakedModel(gripModelResource);
-            BakedGeoModel rootModel = model.getBakedModel(this.model.getModelResource((PartiumSwordItem) stack.getItem()));
+            this.gripModel = RenderCache.dynGripModel.getBakedModel(gripModelResource);
+            BakedGeoModel rootModel = model.getBakedModel(this.model.getModelResource((PartiumSwordItem) stack.getItem())); //TODO: also cache, need to understand first. Is this resource location == to
             this.gripModel.getBone(ANCHOR_ROOT).ifPresent(gripBone -> {
                 Optional<GeoBone> rootBone = rootModel.getBone("root");
                 if (rootBone.isEmpty()) {
@@ -135,28 +177,28 @@ public class SwordRenderer extends GeoItemRenderer<PartiumSwordItem> {
         }
 
         //TODO: convert to simple class
-        if (this.bladeRenderLayer.getBlades() != bladesData) {
-            this.bladeRenderLayer.setBlades(bladesData);
+        if (this.bladeRenderLayer.getBlades() != RenderCache.bladesData) {
+            this.bladeRenderLayer.setBlades(RenderCache.bladesData);
         }
-        if (shouldRender(emitterData.model(), this.emitterRenderLayer.getResource())) {
-            this.emitterRenderLayer.setResource(emitterData.model());
-            this.emitterRenderLayer.setScale(emitterData.scale());
+        if (shouldRender(RenderCache.emitterData.model(), this.emitterRenderLayer.getResource())) {
+            this.emitterRenderLayer.setResource(RenderCache.emitterData.model());
+            this.emitterRenderLayer.setScale(RenderCache.emitterData.scale());
             this.emitterRenderLayer.setRetry(true);
         }
-        if (shouldRender(guardData.model(), this.guardRenderLayer.getResource())) {
-            this.guardRenderLayer.setResource(guardData.model());
-            this.guardRenderLayer.setScale(guardData.scale());
+        if (shouldRender(RenderCache.guardData.model(), this.guardRenderLayer.getResource())) {
+            this.guardRenderLayer.setResource(RenderCache.guardData.model());
+            this.guardRenderLayer.setScale(RenderCache.guardData.scale());
             this.guardRenderLayer.setRetry(true);
         }
-        if (shouldRender(pommelData.model(), this.pommelRenderLayer.getResource())) {
-            this.pommelRenderLayer.setResource(pommelData.model());
-            this.pommelRenderLayer.setScale(pommelData.scale());
+        if (shouldRender(RenderCache.pommelData.model(), this.pommelRenderLayer.getResource())) {
+            this.pommelRenderLayer.setResource(RenderCache.pommelData.model());
+            this.pommelRenderLayer.setScale(RenderCache.pommelData.scale());
             this.pommelRenderLayer.setRetry(true);
         }
 
         if ( gripModelExists ){
-            if (CheckedResourceLocation.exists(localGripModel.getTextureResource(animatable))) renderType = RenderType.entityTranslucent(localGripModel.getTextureResource(animatable));
-            this.reRender(this.gripModel, poseStack, bufferSource, animatable, renderType, bufferSource.getBuffer(renderType), partialTick, packedLight, packedOverlay, this.getRenderColor(animatable, partialTick, packedLight).argbInt());
+            if (CheckedResourceLocation.exists(RenderCache.dynGripModel.getTextureResource(animatable))) RenderCache.renderType = RenderType.entityTranslucent(RenderCache.dynGripModel.getTextureResource(animatable));
+            this.reRender(this.gripModel, poseStack, bufferSource, animatable, RenderCache.renderType, bufferSource.getBuffer(RenderCache.renderType), partialTick, packedLight, packedOverlay, this.getRenderColor(animatable, partialTick, packedLight).argbInt());
         }
 
         this.bladeRenderLayer.setShouldRender(renderPerspective != ItemDisplayContext.GUI);
