@@ -64,7 +64,7 @@ public class ModelRenderLayer<T extends GeoAnimatable> extends GeoRenderLayer<T>
 
                 if (!CheckedResourceLocation.exists(dynResource)) {
                     //TODO: make configurable
-                    if (Partium.known_models.get(resource) != null) {
+                    if (Partium.known_models.get(resource) != null && Minecraft.getInstance().player != null) {
                         Minecraft.getInstance().player.sendSystemMessage(Component.literal("[WARNING] "+ dynResource + " is not available, you mite need the correct resourcepack to use this part"));
                         Partium.known_models.replace(resource, null);
                     }
