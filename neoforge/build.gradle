@@ -3,15 +3,9 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
-dependencies {
-    implementation "software.bernie.geckolib:geckolib-neoforge-${project.minecraft_version}:${project.geckolib_version}"
-    implementation("foundry.veil:veil-neoforge-${project.minecraft_version}:${project.veil_version}") {
-        exclude group: "maven.modrinth"
-        exclude group: "me.fallenbreath"
-    }
-}
-
 neoForge {
+    // ModDevGradle 2 fixes the NeoForge/NeoForm version when modding is enabled,
+    // so this block must come before any dependency declarations.
     version = neoforge_version
     // Automatically enable neoforge AccessTransformers if the file exists
     def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
@@ -41,6 +35,14 @@ neoForge {
         "${mod_id}" {
             sourceSet sourceSets.main
         }
+    }
+}
+
+dependencies {
+    implementation "software.bernie.geckolib:geckolib-neoforge-${project.minecraft_version}:${project.geckolib_version}"
+    implementation("foundry.veil:veil-neoforge-${project.minecraft_version}:${project.veil_version}") {
+        exclude group: "maven.modrinth"
+        exclude group: "me.fallenbreath"
     }
 }
 

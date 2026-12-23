@@ -50,7 +50,7 @@ public class ModelRenderLayer<T extends GeoAnimatable> extends GeoRenderLayer<T>
     }
 
     public void renderModel(PoseStack poseStack, T animatable, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay){
-        if (retryWholeDraw && resource != Util.EMPTY_RESOURCE_LOCATION && !Objects.equals(resource, ResourceLocation.fromNamespaceAndPath("minecraft", ""))) {
+        if (retryWholeDraw && resource != null && resource != Util.EMPTY_RESOURCE_LOCATION && !Objects.equals(resource, ResourceLocation.fromNamespaceAndPath("minecraft", ""))) {
             if (bone.getName().equals("joint_"+joint_name)) {
 
                 if (!Partium.known_models.containsKey(resource)) {
@@ -64,7 +64,7 @@ public class ModelRenderLayer<T extends GeoAnimatable> extends GeoRenderLayer<T>
 
                 if (!CheckedResourceLocation.exists(dynResource)) {
                     //TODO: make configurable
-                    if (Partium.known_models.get(resource) != null) {
+                    if (Partium.known_models.get(resource) != null && Minecraft.getInstance().player != null) {
                         Minecraft.getInstance().player.sendSystemMessage(Component.literal("[WARNING] "+ dynResource + " is not available, you mite need the correct resourcepack to use this part"));
                         Partium.known_models.replace(resource, null);
                     }

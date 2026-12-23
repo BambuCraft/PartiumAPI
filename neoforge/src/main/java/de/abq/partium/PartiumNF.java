@@ -3,7 +3,6 @@ package de.abq.partium;
 import de.abq.partium.common.data_components.PartiumDataComponents;
 import de.abq.partium.common.item.ZItems;
 import de.abq.partium.event.ReloadListener;
-import foundry.veil.impl.VeilBuiltinPacks;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
